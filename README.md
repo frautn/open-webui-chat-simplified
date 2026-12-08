@@ -1,10 +1,10 @@
 # open-webui-chat-simplified
 
-Updated for v0.13.0
+Updated for v0.14.0
 
 How to build a custom docker image of Open WebUI, modifying the layout, such as removing the sidebar and removing buttons from the chat page.
 
-A guide for building a new docker image with Open WebUI modified according to projects' needs. This example produces the docker image that is publicly available at `ghcr.io/frautn/open-webui-chat-simplified:v0.13.0`.
+A guide for building a new docker image with Open WebUI modified according to projects' needs. This example produces the docker image that is publicly available at `ghcr.io/frautn/open-webui-chat-simplified:v0.14.0`.
 
 The user only sees a stripped chat interface. No sidebar, no top bar, and stripped down tools (no select models, no dictate, etc).
 
@@ -27,11 +27,11 @@ Sync the main branch of the forked repository.
 
 1.2 **Create a new branch for each version**
 
-git checkout -b chat-simplified-v0-13-0
+git checkout -b chat-simplified-v0-14-0
 
 2. **Remove the sidebar in code:**  
 
-Open `src/routes/(app)/+layout.svelte` and remove/comment out `<Sidebar/>`.
+Open `src/routes/(app)/+layout.svelte` and remove/comment out `<Sidebar />`.
 
 
 3. **Remove the Navbar:**  
@@ -45,12 +45,14 @@ Open `src/lib/components/chat/Chat.svelte` and remove/comment out the section `<
 Open `src/lib/components/chat/MessageInput.svelte` and remove/comment out the `<div>` section that holds these elements. Look for something similar to this:  
 
 ```html
-<div class="flex flex-1 items-center min-w-0 overflow-x-auto scrollbar-none">
-  {#if showWebSearchButton || showImageGenerationButton || showCodeInterpreterButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.length > 0)}
-    <IntegrationsMenu
-      selectedModels={selectedModelIds}
+<svelte:fragment slot="integrations">
+{#if showWebSearchButton || showImageGenerationButton || showVideoGenerationButton || showCodeInterpreterButton || showToolsButton || showSkillsButton || (toggleFilters && toggleFilters.length > 0)}
+<IntegrationsMenu
+divider={!showMachineMenuItem}
+
+
 ...
-</div>
+</svelte:fragment>
 ```
 
 5. **Remove unwanted entries in the More menu**
@@ -137,23 +139,46 @@ This could be removed in settings, but this also works.
 Open `src/lib/components/chat/Placeholder.svelte` and remove:
 
 ```html
-{:else}
-		<div class="mx-auto max-w-2xl mt-2" in:fade={{ duration: 200, delay: 200 }}>
-			<div class="mx-5">
-				<Suggestions suggestionPrompts={selectedSuggestionPrompts} inputValue={prompt} {onSelect} />
+<div class="mx-auto max-w-2xl mt-3" in:fade={{ duration: 200, delay: 200 }}>
+	<!-- Held at the height of either list, so the centred composer doesn't jump when it arrives. -->
+	<div class="mx-5 min-h-[10.5rem]">
+		{#if !$temporary}
+			<ContinueFolders />
+		{/if}
+		{#if showActivity}
+			<div in:fade={{ duration: 150 }}>
+				<Activity items={$activity ?? []} showIdentifier={!selectedSuggestionPrompts?.length} />
 			</div>
-		</div>
+		{:else if !waitingForActivity}
+			<div in:fade={{ duration: 150 }}>
+				<Suggestions
+					suggestionPrompts={selectedSuggestionPrompts}
+					inputValue={prompt}
+					{onSelect}
+				/>
+			</div>
+		{/if}
+	</div>
+</div>
 ```
 
 Open `src/lib/components/chat/ChatPlaceholder.svelte` and remove:
 
 ```html
-<div class=" w-full" in:fade={{ duration: 200, delay: 300 }}>
-  <Suggestions
-    className="grid grid-cols-2"
-    suggestionPrompts={selectedSuggestionPrompts}
-    {onSelect}
-  />
+<div class=" w-full min-h-[10.5rem]" in:fade={{ duration: 200, delay: 300 }}>
+	{#if showActivity}
+		<div in:fade={{ duration: 150 }}>
+			<Activity items={$activity ?? []} showIdentifier={!selectedSuggestionPrompts?.length} />
+		</div>
+	{:else if !waitingForActivity}
+		<div in:fade={{ duration: 150 }}>
+			<Suggestions
+				className="grid grid-cols-2"
+				suggestionPrompts={selectedSuggestionPrompts}
+				{onSelect}
+			/>
+		</div>
+	{/if}
 </div>
 ```
 
@@ -177,7 +202,7 @@ docker buildx create --use
 
 docker buildx build  --platform linux/arm64 \
   --build-arg NODE_OPTIONS="--max-old-space-size=16384" \
-  -t open-webui-chat-simplified:v0.13.0-arm \
+  -t open-webui-chat-simplified:v0.14.0-arm \
   --load .
 ```
 
@@ -218,7 +243,7 @@ Tag your locally built image using the `ghcr.io` naming structure:
 `ghcr.io/YOUR_GITHUB_USERNAME/IMAGE_NAME:TAG`
 
 ```bash
-docker tag open-webui-chat-simplified:v0.13.0-arm ghcr.io/frautn/open-webui-chat-simplified:v0.13.0-arm
+docker tag open-webui-chat-simplified:v0.14.0-arm ghcr.io/frautn/open-webui-chat-simplified:v0.14.0-arm
 ```
 
 *(Replace `frautn` with your actual GitHub username, in lowercase).*
@@ -227,7 +252,7 @@ docker tag open-webui-chat-simplified:v0.13.0-arm ghcr.io/frautn/open-webui-chat
 #### Step 4: Push the Image to GHCR
 
 ```bash
-docker push ghcr.io/frautn/open-webui-chat-simplified:v0.13.0-arm
+docker push ghcr.io/frautn/open-webui-chat-simplified:v0.14.0-arm
 ```
 
 #### Step 5: Make Package Public
@@ -242,6 +267,6 @@ By default, newly pushed packages on GHCR are set to **Private**. To pull it on 
 Now you can pull it on your server without logging in:
 
 ```bash
-docker pull ghcr.io/frautn/open-webui-chat-simplified:v0.13.0-arm
+docker pull ghcr.io/frautn/open-webui-chat-simplified:v0.14.0-arm
 
 ```
